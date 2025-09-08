@@ -1,0 +1,154 @@
+# Grafana Alerting Rules for Vital Signs Monitor
+# Import these alert rules through Grafana UI or API
+
+groups:
+  - name: vital_signs_alerts
+    interval: 5s
+    rules:
+      - uid: apnea_alert
+        title: "Breathing Stopped (Apnea)"
+        condition: A
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange:
+              from: 10
+              to: 0
+            model:
+              datasource:
+                type: postgres
+                uid: "postgres_uid"
+              format: "time_series"
+              rawSql: |
+                SELECT 
+                  now() as time,
+                  CASE 
+                    WHEN AVG(CASE WHEN b IS NULL OR b = 0 THEN 1 ELSE 0 END)::numeric > 0.99 
+                    THEN 1 
+                    ELSE 0 
+                  END as apnea
+                FROM vitals_raw 
+                WHERE device_id = '$device_id' 
+                  AND ts > now() - interval '10 seconds'
+              refId: A
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5s
+        annotations:
+          description: "No breathing detected for more than 10 seconds"
+          summary: "CRITICAL: Breathing has stopped"
+          runbook_url: ""
+        labels:
+          severity: "critical"
+          type: "apnea"
+
+      - uid: abnormal_breathing_alert
+        title: "Abnormal Breathing Rate"
+        condition: A
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange:
+              from: 5
+              to: 0
+            model:
+              datasource:
+                type: postgres
+                uid: "postgres_uid"
+              format: "time_series"
+              rawSql: |
+                SELECT 
+                  now() as time,
+                  CASE 
+                    WHEN AVG(CASE WHEN b < 6 OR b > 30 THEN 1 ELSE 0 END)::numeric > 0.8 
+                    THEN 1 
+                    ELSE 0 
+                  END as resp_abn
+                FROM vitals_raw 
+                WHERE device_id = '$device_id' 
+                  AND ts > now() - interval '5 seconds'
+              refId: A
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 3s
+        annotations:
+          description: "Breathing rate is outside normal range (6-30 BrPM) for more than 5 seconds"
+          summary: "WARNING: Abnormal breathing rate detected"
+          runbook_url: ""
+        labels:
+          severity: "warning"
+          type: "breathing_rate"
+
+      - uid: low_signal_quality_alert
+        title: "Low Signal Quality"
+        condition: A
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange:
+              from: 30
+              to: 0
+            model:
+              datasource:
+                type: postgres
+                uid: "postgres_uid"
+              format: "time_series"
+              rawSql: |
+                SELECT 
+                  now() as time,
+                  CASE 
+                    WHEN AVG(q) < 30 
+                    THEN 1 
+                    ELSE 0 
+                  END as low_quality
+                FROM vitals_raw 
+                WHERE device_id = '$device_id' 
+                  AND ts > now() - interval '30 seconds'
+              refId: A
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 30s
+        annotations:
+          description: "Signal quality has been below 30% for more than 30 seconds"
+          summary: "INFO: Low signal quality - check sensor positioning"
+          runbook_url: ""
+        labels:
+          severity: "info"
+          type: "signal_quality"
+
+      - uid: no_data_alert
+        title: "No Data Received"
+        condition: A
+        data:
+          - refId: A
+            queryType: ""
+            relativeTimeRange:
+              from: 60
+              to: 0
+            model:
+              datasource:
+                type: postgres
+                uid: "postgres_uid"
+              format: "time_series"
+              rawSql: |
+                SELECT 
+                  now() as time,
+                  CASE 
+                    WHEN COUNT(*) = 0 
+                    THEN 1 
+                    ELSE 0 
+                  END as no_data
+                FROM vitals_raw 
+                WHERE device_id = '$device_id' 
+                  AND ts > now() - interval '60 seconds'
+              refId: A
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 30s
+        annotations:
+          description: "No vital signs data received for more than 1 minute"
+          summary: "ERROR: Data collection has stopped"
+          runbook_url: ""
+        labels:
+          severity: "critical"
+          type: "no_data"

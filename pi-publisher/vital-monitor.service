@@ -1,0 +1,17 @@
+[Unit]
+Description=Vital Signs Monitor Publisher
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=1
+User=pi
+WorkingDirectory=/home/pi/baby-monitor/pi-publisher
+ExecStart=/usr/bin/python3 /home/pi/baby-monitor/pi-publisher/vital_publisher.py
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

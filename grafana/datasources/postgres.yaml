@@ -1,0 +1,24 @@
+# Grafana PostgreSQL Datasource Configuration
+# Place this file in Grafana's provisioning/datasources directory
+
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL-Vitals
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    database: vitals
+    user: vitals
+    secureJsonData:
+      password: changeme
+    jsonData:
+      sslmode: disable
+      maxOpenConns: 100
+      maxIdleConns: 100
+      maxIdleConnsAuto: true
+      connMaxLifetime: 14400
+      postgresVersion: 1600
+      timescaledb: false
+    isDefault: true
+    editable: true

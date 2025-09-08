@@ -1,0 +1,47 @@
+version: "3.8"
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes: ["./mosquitto.conf:/mosquitto/config/mosquitto.conf"]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vitals
+      POSTGRES_USER: vitals
+      POSTGRES_PASSWORD: changeme
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    ports: ["3000:3000"]
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on: [postgres]
+    restart: unless-stopped
+
+  ingestor:
+    image: denoland/deno:alpine
+    working_dir: /app
+    command: ["deno", "run", "-A", "index.ts"]
+    volumes: ["./ingestor:/app"]
+    environment:
+      - MQTT_URL=mqtt://mosquitto:1883
+      - PGHOST=postgres
+      - PGUSER=vitals
+      - PGPASSWORD=changeme
+      - PGDATABASE=vitals
+      - PGPORT=5432
+      - BATCH_MAX=50
+      - BATCH_INTERVAL_MS=500
+    depends_on: [mosquitto, postgres]
+    restart: unless-stopped
+
+volumes:
+  pgdata: {}

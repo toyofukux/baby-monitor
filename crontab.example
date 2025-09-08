@@ -1,0 +1,11 @@
+# Example crontab entries for Vital Monitor system
+# Add these entries to your system crontab with: crontab -e
+
+# Run database cleanup every hour at minute 5
+5 * * * * /path/to/baby-monitor/cleanup_old_data.sh
+
+# Alternative: Run cleanup daily at 2:00 AM
+# 0 2 * * * /path/to/baby-monitor/cleanup_old_data.sh
+
+# Monitor disk space (optional)
+# 0 6 * * * df -h | grep -E '/$|/var' | mail -s "Disk Space Report" admin@example.com
